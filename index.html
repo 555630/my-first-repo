@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>E-commerce Product Image Prompt Generator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; background: #0f1115; color: #e8eaed; padding: 24px 16px 64px; }
+  .wrap { max-width: 880px; margin: 0 auto; }
+  h1 { font-size: 26px; margin-bottom: 6px; }
+  .sub { color: #9aa0a6; margin-bottom: 24px; font-size: 14px; line-height: 1.6; }
+  .card { background: #171a21; border: 1px solid #262b36; border-radius: 14px; padding: 20px; margin-bottom: 20px; }
+  label { display: block; font-size: 13px; color: #9aa0a6; margin: 14px 0 6px; }
+  label:first-child { margin-top: 0; }
+  input, textarea, select { width: 100%; background: #0f1115; border: 1px solid #2c333f; border-radius: 9px; color: #e8eaed; padding: 10px 12px; font-size: 15px; }
+  textarea { min-height: 64px; resize: vertical; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+  button { background: #2f6fed; color: #fff; border: 0; border-radius: 10px; padding: 12px 22px; font-size: 15px; cursor: pointer; margin-top: 18px; }
+  button:hover { background: #3a7bff; }
+  button.ghost { background: #232833; color: #e8eaed; }
+  .prompt { background: #12151c; border: 1px solid #262b36; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .prompt h3 { font-size: 15px; margin-bottom: 8px; }
+  .prompt p { font-size: 14px; line-height: 1.7; color: #c9ced6; white-space: pre-wrap; }
+  .prompt .copy { margin-top: 10px; padding: 7px 14px; font-size: 13px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🖼️ Product Image Prompt Generator</h1>
+  <p class="sub">Describe your product once, get a copy-ready set of 10 commercial image prompts (800×800, TEMU / Amazon style) plus a 15-second ad-video prompt. Product consistency is locked into every prompt: shape, proportions, color, logo and details never change, and no specs are invented.</p>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <label>Product name</label>
+        <input id="name" placeholder="e.g. Portable Blender">
+      </div>
+      <div>
+        <label>Category</label>
+        <input id="category" placeholder="e.g. Kitchen appliance">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Color &amp; material</label>
+        <input id="material" placeholder="e.g. Matte white ABS + transparent Tritan cup">
+      </div>
+      <div>
+        <label>Target buyers</label>
+        <input id="buyers" placeholder="e.g. Young office workers, gym-goers">
+      </div>
+    </div>
+    <label>Key selling points (one per line, only real ones)</label>
+    <textarea id="points" placeholder="USB rechargeable&#10;Crushes ice in 10 seconds&#10;Leak-proof lid"></textarea>
+    <label>Use scenario</label>
+    <input id="scene" placeholder="e.g. Morning smoothie at home, protein shake after workout">
+    <button id="gen">Generate 10 prompts</button>
+    <button id="copyAll" class="ghost hidden">Copy all as Markdown</button>
+  </div>
+
+  <div id="out"></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+function buildPrompts(p) {
+  const lock = `Strict product consistency: keep the ${p.name} exactly as in the reference photo — same shape, proportions, color (${p.material}), structure, logo and details. Do not redesign or recolor it. Never invent parameters or functions. 800x800, clean international commercial style, realistic photography, real light and shadow, neutral white balance, no filter, no yellow cast, no AI plastic feel.`;
+  const points = p.points.filter(Boolean);
+  const mainPoint = points[0] || "its core benefit";
+  const shots = [
+    ["1. Hero Shot", `Studio hero shot of the ${p.name} (${p.category}) centered on a clean light background, three-quarter angle, soft commercial lighting with a natural contact shadow, headline space at the top with clear English text "${p.name}". Emphasize: ${mainPoint}.`],
+    ["2. Lifestyle Scene", `Lifestyle photo: ${p.buyers} using the ${p.name} in a real setting — ${p.scene}. Natural window light, candid moment, product clearly visible and in focus.`],
+    ["3. Detail Close-Up", `Extreme macro close-up of the ${p.name} showing its material and craftsmanship (${p.material}), fine texture clearly visible, shallow depth of field, studio lighting.`],
+    ["4. Size Comparison", `The ${p.name} held in one hand next to a common everyday object for scale, plain background, even lighting, English size label space left blank for real dimensions.`],
+    ["5. Flat Lay", `Top-down flat lay of the ${p.name} arranged with tasteful related props on a clean surface, balanced composition with negative space, soft daylight.`],
+    ["6. In-Use Action", `Action shot of the ${p.name} being used — ${p.scene} — motion frozen naturally, no deformed hands, product sharp and unchanged.`],
+    ["7. Packaging & Contents", `The ${p.name} displayed with its retail packaging and every included accessory laid out neatly in a row, clean background, "What's in the box" composition.`],
+    ["8. Feature Callouts", `Clean product shot of the ${p.name} on a white background with short English feature labels pointing to the relevant parts: ${points.map(x => '"' + x + '"').join(", ") || '"key features"'}. Minimal, legible typography.`],
+    ["9. Seasonal Scene", `Seasonal scene featuring the ${p.name} in a warm festive setting that fits ${p.buyers}, cozy natural light, product remains the clear subject.`],
+    ["10. Brand Story", `Atmospheric brand-story image: the ${p.name} in a beautifully lit environment that sells the lifestyle around it — ${p.scene}. Cinematic color, calm and premium mood.`],
+  ];
+  const video = `15-second cinematic product ad for the ${p.name}. 0-2s: hook close-up revealing the product. 2-9s: demonstrate the core selling point (${mainPoint}) in real use — ${p.scene} — smooth camera movement, physically plausible motion. 9-13s: detail and lifestyle beats for ${p.buyers}. 13-15s: hero shot ending. Product appearance identical in every shot, no deformation, no extra fingers, ambient sound only, no subtitles, no watermark.`;
+  return { shots: shots.map(([t, body]) => [t, body + " " + lock]), video: video + " " + lock };
+}
+
+let lastMarkdown = "";
+$("gen").addEventListener("click", () => {
+  const p = {
+    name: $("name").value.trim() || "the product",
+    category: $("category").value.trim() || "consumer product",
+    material: $("material").value.trim() || "original color and material",
+    buyers: $("buyers").value.trim() || "everyday users",
+    points: $("points").value.split("\n").map(s => s.trim()),
+    scene: $("scene").value.trim() || "daily use at home",
+  };
+  const { shots, video } = buildPrompts(p);
+  const all = [...shots, ["🎬 15s Ad Video", video]];
+  $("out").innerHTML = all.map(([t, body], i) =>
+    `<div class="prompt"><h3>${t}</h3><p>${body}</p><button class="copy ghost" data-i="${i}">Copy</button></div>`
+  ).join("");
+  lastMarkdown = all.map(([t, body]) => `## ${t}\n\n${body}`).join("\n\n");
+  $("copyAll").classList.remove("hidden");
+  document.querySelectorAll(".copy").forEach(btn =>
+    btn.addEventListener("click", () => {
+      navigator.clipboard.writeText(all[+btn.dataset.i][1]);
+      btn.textContent = "Copied ✓";
+      setTimeout(() => btn.textContent = "Copy", 1500);
+    }));
+});
+$("copyAll").addEventListener("click", () => navigator.clipboard.writeText(lastMarkdown));
+</script>
+</body>
+</html>
